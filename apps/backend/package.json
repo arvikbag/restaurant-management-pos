@@ -3,7 +3,7 @@
   "version": "1.0.0",
   "private": true,
   "scripts": {
-    "build": "tsc -p ../../packages/shared/tsconfig.json && nest build",
+    "build": "tsc -p ../../packages/shared/tsconfig.json && node -e \"const fs=require('fs'),cp=require('child_process');if(!fs.existsSync('../../node_modules/.prisma/client/index.d.ts'))cp.execSync('npx prisma generate',{stdio:'inherit'})\" && nest build",
     "dev": "nest start --watch",
     "start": "node --env-file-if-exists=../../.env dist/main.js",
     "prisma:generate": "prisma generate",
