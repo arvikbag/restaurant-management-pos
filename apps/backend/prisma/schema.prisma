@@ -1,0 +1,265 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider  = "postgresql"
+  url       = env("DATABASE_URL")
+  directUrl = env("DIRECT_URL")
+}
+
+model Restaurant {
+  id        String   @id @default(cuid())
+  name      String
+  tagline   String?
+  address   String?
+  phone     String?
+  taxId     String?
+  currency  String   @default("INR")
+  taxRate   Float    @default(5.0)
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+  branches  Branch[]
+}
+
+model Branch {
+  id            String           @id @default(cuid())
+  restaurantId  String
+  restaurant    Restaurant       @relation(fields: [restaurantId], references: [id], onDelete: Cascade)
+  name          String
+  code          String           @unique
+  address       String?
+  printerHost   String?
+  printerPort   Int?             @default(9100)
+  createdAt     DateTime         @default(now())
+  updatedAt     DateTime         @updatedAt
+  users         User[]
+  tables        DiningTable[]
+  categories    MenuCategory[]
+  ingredients   Ingredient[]
+  orders        Order[]
+  expenses      Expense[]
+  shifts        RegisterShift[]
+}
+
+model Role {
+  id          String           @id @default(cuid())
+  code        String           @unique
+  name        String
+  description String?
+  permissions RolePermission[]
+  users       User[]
+}
+
+model Permission {
+  id          String           @id @default(cuid())
+  code        String           @unique
+  description String?
+  roles       RolePermission[]
+}
+
+model RolePermission {
+  roleId       String
+  permissionId String
+  role         Role       @relation(fields: [roleId], references: [id], onDelete: Cascade)
+  permission   Permission @relation(fields: [permissionId], references: [id], onDelete: Cascade)
+
+  @@id([roleId, permissionId])
+}
+
+model User {
+  id           String   @id @default(cuid())
+  branchId     String
+  branch       Branch   @relation(fields: [branchId], references: [id], onDelete: Cascade)
+  roleId       String
+  role         Role     @relation(fields: [roleId], references: [id])
+  clerkUserId  String?  @unique
+  email        String?  @unique
+  username     String   @unique
+  fullName     String
+  passwordHash String
+  pinCode      String?
+  isActive     Boolean  @default(true)
+  createdAt    DateTime @default(now())
+  updatedAt    DateTime @updatedAt
+  orders       Order[]  @relation("WaiterOrders")
+  payments     Payment[]
+  shifts       RegisterShift[]
+}
+
+model DiningTable {
+  id        String   @id @default(cuid())
+  branchId  String
+  branch    Branch   @relation(fields: [branchId], references: [id], onDelete: Cascade)
+  name      String
+  capacity  Int      @default(4)
+  status    String   @default("AVAILABLE")
+  orders    Order[]
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@unique([branchId, name])
+}
+
+model MenuCategory {
+  id        String     @id @default(cuid())
+  branchId  String
+  branch    Branch     @relation(fields: [branchId], references: [id], onDelete: Cascade)
+  name      String
+  sortOrder Int        @default(0)
+  isActive  Boolean    @default(true)
+  items     MenuItem[]
+}
+
+model MenuItem {
+  id              String       @id @default(cuid())
+  categoryId      String
+  category        MenuCategory @relation(fields: [categoryId], references: [id], onDelete: Cascade)
+  name            String
+  description     String?
+  price           Float
+  isVeg           Boolean      @default(true)
+  isAvailable     Boolean      @default(true)
+  imageUrl        String?
+  prepTimeMinutes Int          @default(15)
+  recipes         Recipe[]
+  orderItems      OrderItem[]
+  createdAt       DateTime     @default(now())
+  updatedAt       DateTime     @updatedAt
+}
+
+model Ingredient {
+  id             String          @id @default(cuid())
+  branchId       String
+  branch         Branch          @relation(fields: [branchId], references: [id], onDelete: Cascade)
+  name           String
+  unit           String
+  costPerUnit    Float           @default(0)
+  reorderLevel   Float           @default(10)
+  recipes        Recipe[]
+  stock          InventoryStock?
+}
+
+model Recipe {
+  id           String     @id @default(cuid())
+  menuItemId   String
+  menuItem     MenuItem   @relation(fields: [menuItemId], references: [id], onDelete: Cascade)
+  ingredientId String
+  ingredient   Ingredient @relation(fields: [ingredientId], references: [id], onDelete: Cascade)
+  quantity     Float
+
+  @@unique([menuItemId, ingredientId])
+}
+
+model InventoryStock {
+  id           String          @id @default(cuid())
+  ingredientId String          @unique
+  ingredient   Ingredient      @relation(fields: [ingredientId], references: [id], onDelete: Cascade)
+  quantity     Float           @default(0)
+  updatedAt    DateTime        @updatedAt
+  movements    StockMovement[]
+}
+
+model StockMovement {
+  id               String         @id @default(cuid())
+  inventoryStockId String
+  inventoryStock   InventoryStock @relation(fields: [inventoryStockId], references: [id], onDelete: Cascade)
+  type             String
+  quantityDelta    Float
+  reason           String?
+  referenceId      String?
+  createdAt        DateTime       @default(now())
+}
+
+model Order {
+  id             String      @id @default(cuid())
+  orderNumber    Int
+  branchId       String
+  branch         Branch      @relation(fields: [branchId], references: [id], onDelete: Cascade)
+  tableId        String?
+  table          DiningTable? @relation(fields: [tableId], references: [id])
+  waiterId       String
+  waiter         User        @relation("WaiterOrders", fields: [waiterId], references: [id])
+  status         String      @default("OPEN")
+  subtotal       Float       @default(0)
+  discountAmount Float       @default(0)
+  taxAmount      Float       @default(0)
+  totalAmount    Float       @default(0)
+  notes          String?
+  items          OrderItem[]
+  kots           KOT[]
+  payments       Payment[]
+  createdAt      DateTime    @default(now())
+  updatedAt      DateTime    @updatedAt
+}
+
+model OrderItem {
+  id         String    @id @default(cuid())
+  orderId    String
+  order      Order     @relation(fields: [orderId], references: [id], onDelete: Cascade)
+  menuItemId String
+  menuItem   MenuItem  @relation(fields: [menuItemId], references: [id])
+  quantity   Int
+  unitPrice  Float
+  notes      String?
+  kotItems   KOTItem[]
+}
+
+model KOT {
+  id              String    @id @default(cuid())
+  kotNumber       Int
+  orderId         String
+  order           Order     @relation(fields: [orderId], references: [id], onDelete: Cascade)
+  status          String    @default("PENDING")
+  rejectionReason String?
+  items           KOTItem[]
+  createdAt       DateTime  @default(now())
+  updatedAt       DateTime  @updatedAt
+}
+
+model KOTItem {
+  id          String    @id @default(cuid())
+  kotId       String
+  kot         KOT       @relation(fields: [kotId], references: [id], onDelete: Cascade)
+  orderItemId String
+  orderItem   OrderItem @relation(fields: [orderItemId], references: [id], onDelete: Cascade)
+  quantity    Int
+  notes       String?
+}
+
+model Payment {
+  id            String   @id @default(cuid())
+  orderId       String
+  order         Order    @relation(fields: [orderId], references: [id], onDelete: Cascade)
+  cashierId     String
+  cashier       User     @relation(fields: [cashierId], references: [id])
+  method        String
+  amount        Float
+  receiptNumber String   @unique
+  receiptPath   String?
+  createdAt     DateTime @default(now())
+}
+
+model Expense {
+  id          String   @id @default(cuid())
+  branchId    String
+  branch      Branch   @relation(fields: [branchId], references: [id], onDelete: Cascade)
+  category    String
+  description String
+  amount      Float
+  incurredAt  DateTime @default(now())
+}
+
+model RegisterShift {
+  id             String    @id @default(cuid())
+  branchId       String
+  branch         Branch    @relation(fields: [branchId], references: [id], onDelete: Cascade)
+  cashierId      String
+  cashier        User      @relation(fields: [cashierId], references: [id])
+  openingBalance Float     @default(0)
+  closingBalance Float?
+  expectedCash   Float?
+  status         String    @default("OPEN")
+  openedAt       DateTime  @default(now())
+  closedAt       DateTime?
+}
