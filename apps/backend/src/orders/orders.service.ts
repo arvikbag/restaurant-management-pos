@@ -360,15 +360,64 @@ export class OrdersService {
   async markServed(branchId: string, orderId: string) {
     const order = await this.prisma.order.findFirst({
       where: { id: orderId, branchId },
+      include: { table: true, waiter: { select: { id: true, fullName: true } } },
     });
     if (!order) throw new NotFoundException('Order not found');
+    if (order.status === OrderStatus.PAID || order.status === OrderStatus.CANCELLED) {
+      throw new BadRequestException('Order is already closed');
+    }
 
-    const updated = await this.prisma.order.update({
-      where: { id: orderId },
-      data: { status: OrderStatus.SERVED },
-      include: { table: true, items: { include: { menuItem: true } } },
+    const txResult = await this.prisma.$transaction(async (tx) => {
+      const updatedOrder = await tx.order.update({
+        where: { id: orderId },
+        data: { status: OrderStatus.SERVED },
+        include: {
+          table: true,
+          waiter: { select: { id: true, fullName: true } },
+          items: { include: { menuItem: true } },
+          kots: {
+            include: {
+              items: { include: { orderItem: { include: { menuItem: true } } } },
+            },
+          },
+        },
+      });
+
+      await tx.kOT.updateMany({
+        where: {
+          orderId,
+          status: { in: [KotStatus.READY, KotStatus.PREPARING, KotStatus.ACCEPTED] },
+        },
+        data: { status: KotStatus.COMPLETED },
+      });
+
+      let updatedTable = null;
+      if (order.tableId) {
+        updatedTable = await tx.diningTable.update({
+          where: { id: order.tableId },
+          data: { status: TableStatus.BILLING },
+        });
+      }
+
+      return { updatedOrder, updatedTable };
     });
-    this.events.emitToBranch(branchId, SocketEvents.ORDER_UPDATED, updated);
-    return updated;
+
+    this.events.emitToBranch(branchId, SocketEvents.ORDER_UPDATED, txResult.updatedOrder);
+    if (txResult.updatedTable) {
+      this.events.emitToBranch(
+        branchId,
+        SocketEvents.TABLE_STATUS_CHANGED,
+        txResult.updatedTable,
+      );
+    }
+    this.events.emitToBranch(branchId, SocketEvents.BILL_GENERATED, {
+      orderId: txResult.updatedOrder.id,
+      orderNumber: txResult.updatedOrder.orderNumber,
+      tableName: txResult.updatedOrder.table?.name || 'Takeaway',
+      waiterName: txResult.updatedOrder.waiter.fullName,
+      totalAmount: txResult.updatedOrder.totalAmount,
+    });
+
+    return txResult.updatedOrder;
   }
 }

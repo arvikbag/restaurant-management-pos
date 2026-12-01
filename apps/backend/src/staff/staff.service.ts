@@ -1,5 +1,5 @@
 import { BadRequestException, Injectable, NotFoundException } from '@nestjs/common';
-import { PermissionCode } from '@pos/shared';
+import { PermissionCode, RoleCode } from '@pos/shared';
 import * as bcrypt from 'bcryptjs';
 import { PrismaService } from '../prisma/prisma.service';
 
@@ -53,6 +53,38 @@ export class StaffService {
       where: { username: input.username },
     });
     if (existing) throw new BadRequestException('Username already exists');
+
+    const targetRole = await this.prisma.role.findUnique({
+      where: { id: input.roleId },
+    });
+    if (!targetRole) throw new NotFoundException('Role not found');
+
+    // Enforce single Manager/Cashier ID and single Kitchen ID; allow unlimited Waiter IDs
+    if (
+      targetRole.code === RoleCode.MANAGER ||
+      targetRole.code === RoleCode.CASHIER ||
+      targetRole.code === RoleCode.KITCHEN
+    ) {
+      const existingRoleUser = await this.prisma.user.findFirst({
+        where: {
+          branchId,
+          isActive: true,
+          role: {
+            code:
+              targetRole.code === RoleCode.KITCHEN
+                ? RoleCode.KITCHEN
+                : { in: [RoleCode.MANAGER, RoleCode.CASHIER] },
+          },
+        },
+      });
+      if (existingRoleUser) {
+        throw new BadRequestException(
+          targetRole.code === RoleCode.KITCHEN
+            ? 'Only 1 Kitchen ID is allowed per branch.'
+            : 'Manager & Cashier share 1 single ID per branch.',
+        );
+      }
+    }
 
     return this.prisma.user.create({
       data: {

@@ -125,4 +125,10 @@ export class OrdersController {
   markServed(@CurrentUser() user: AuthUser, @Param('id') id: string) {
     return this.ordersService.markServed(user.branchId, id);
   }
+
+  @Patch(':id/deliver')
+  @RequirePermissions(PermissionCode.ORDERS_MODIFY)
+  markDelivered(@CurrentUser() user: AuthUser, @Param('id') id: string) {
+    return this.ordersService.markServed(user.branchId, id);
+  }
 }

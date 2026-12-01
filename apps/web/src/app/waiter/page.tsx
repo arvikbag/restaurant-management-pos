@@ -53,11 +53,35 @@ interface MenuCategory {
 interface OrderRow {
   id: string;
   orderNumber: number;
+  waiterId: string;
   status: OrderStatus;
   totalAmount: number;
   table?: { id: string; name: string } | null;
+  waiter?: { id: string; fullName: string };
   items: Array<{ id: string; quantity: number; menuItem: { name: string } }>;
   kots: Array<{ id: string; kotNumber: number; status: string }>;
+}
+
+function playReadyChime() {
+  try {
+    const AudioCtx =
+      window.AudioContext ||
+      (window as unknown as { webkitAudioContext: typeof AudioContext }).webkitAudioContext;
+    const ctx = new AudioCtx();
+    const osc = ctx.createOscillator();
+    const gain = ctx.createGain();
+    osc.type = 'sine';
+    osc.frequency.setValueAtTime(784, ctx.currentTime);
+    osc.frequency.setValueAtTime(1046, ctx.currentTime + 0.12);
+    gain.gain.setValueAtTime(0.14, ctx.currentTime);
+    gain.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + 0.35);
+    osc.connect(gain);
+    gain.connect(ctx.destination);
+    osc.start();
+    osc.stop(ctx.currentTime + 0.35);
+  } catch {
+    // Ignore audio block prior to user interaction
+  }
 }
 
 const offlineQueue = new OfflineMutationQueue('web_waiter_offline_queue');
@@ -126,7 +150,10 @@ export default function WaiterPortalPage() {
     socket.on(SocketEvents.ORDER_CREATED, refresh);
     socket.on(SocketEvents.ORDER_UPDATED, (ord: OrderRow) => {
       if (ord.status === OrderStatus.READY) {
-        setBanner(`Order #${ord.orderNumber} (${ord.table?.name || 'Takeaway'}) is READY to serve!`);
+        playReadyChime();
+        setBanner(
+          `Order #${ord.orderNumber} (${ord.table?.name || 'Takeaway'}) is READY in Kitchen — Pick up & deliver to table!`,
+        );
       }
       refresh();
     });
@@ -179,8 +206,11 @@ export default function WaiterPortalPage() {
     }
   };
 
-  const markServed = async (orderId: string) => {
-    await apiFetch(`/orders/${orderId}/serve`, { method: 'PATCH' });
+  const markDelivered = async (orderId: string, tableName?: string | null) => {
+    await apiFetch(`/orders/${orderId}/deliver`, { method: 'PATCH' });
+    setBanner(
+      `Order delivered to ${tableName || 'table'} — Bill automatically sent to Cashier!`,
+    );
     await loadWorkspace();
   };
 
@@ -406,11 +436,27 @@ export default function WaiterPortalPage() {
                 className="space-y-2 rounded-2xl border border-slate-800 bg-slate-900 p-4"
               >
                 <div className="flex items-center justify-between">
-                  <span className="font-bold text-white">
-                    Order #{ord.orderNumber} · {ord.table?.name || 'Takeaway'}
-                  </span>
-                  <span className="rounded-full bg-amber-500/20 px-2.5 py-0.5 text-xs font-semibold text-amber-300">
-                    {ord.status}
+                  <div>
+                    <span className="font-bold text-white">
+                      Order #{ord.orderNumber} · {ord.table?.name || 'Takeaway'}
+                    </span>
+                    {ord.waiter && (
+                      <p className="text-[11px] text-slate-400">
+                        Waiter: {ord.waiter.fullName}
+                        {ord.waiterId === user.id ? ' (Yours)' : ''}
+                      </p>
+                    )}
+                  </div>
+                  <span
+                    className={`rounded-full px-2.5 py-0.5 text-xs font-semibold ${
+                      ord.status === OrderStatus.READY
+                        ? 'bg-emerald-500/20 text-emerald-300'
+                        : ord.status === OrderStatus.SERVED
+                        ? 'bg-sky-500/20 text-sky-300'
+                        : 'bg-amber-500/20 text-amber-300'
+                    }`}
+                  >
+                    {ord.status === OrderStatus.SERVED ? 'DELIVERED · BILL READY' : ord.status}
                   </span>
                 </div>
                 <p className="text-xs text-slate-400">
@@ -428,10 +474,10 @@ export default function WaiterPortalPage() {
                 </div>
                 {ord.status === OrderStatus.READY && (
                   <button
-                    onClick={() => void markServed(ord.id)}
-                    className="flex w-full items-center justify-center gap-1.5 rounded-xl bg-emerald-500 py-2 text-xs font-bold text-slate-950"
+                    onClick={() => void markDelivered(ord.id, ord.table?.name)}
+                    className="flex w-full items-center justify-center gap-1.5 rounded-xl bg-emerald-500 py-2.5 text-xs font-bold text-slate-950 hover:bg-emerald-400"
                   >
-                    <CheckCircle2 className="h-4 w-4" /> Mark as Served
+                    <CheckCircle2 className="h-4 w-4" /> Order Delivered
                   </button>
                 )}
               </div>

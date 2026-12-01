@@ -115,6 +115,15 @@ export default function CashierPosPage() {
     socket.on(SocketEvents.ORDER_UPDATED, refresh);
     socket.on(SocketEvents.KOT_STATUS_CHANGED, refresh);
     socket.on(SocketEvents.TABLE_STATUS_CHANGED, refresh);
+    socket.on(
+      SocketEvents.BILL_GENERATED,
+      (bill: { orderNumber: number; tableName: string; totalAmount: number }) => {
+        setMessage(
+          `Bill generated for Order #${bill.orderNumber} (${bill.tableName}) — ₹${bill.totalAmount.toFixed(2)}`,
+        );
+        refresh();
+      },
+    );
     socket.on(SocketEvents.PAYMENT_COMPLETED, refresh);
 
     return () => {
@@ -292,6 +301,8 @@ export default function CashierPosPage() {
                         ? 'border-amber-400 bg-amber-500/20 text-white'
                         : t.status === TableStatus.AVAILABLE
                         ? 'border-emerald-500/30 bg-emerald-500/10 text-emerald-300'
+                        : t.status === TableStatus.BILLING
+                        ? 'border-sky-400/50 bg-sky-500/15 text-sky-300'
                         : 'border-rose-500/30 bg-rose-500/10 text-rose-300'
                     }`}
                   >
@@ -326,7 +337,14 @@ export default function CashierPosPage() {
                       Order #{o.orderNumber} · {o.table?.name || 'Takeaway'}
                     </p>
                     <p className="text-[11px] text-slate-400">
-                      {o.status} · {o.waiter.fullName}
+                      {o.status === OrderStatus.SERVED ? (
+                        <span className="font-semibold text-sky-300">
+                          BILL GENERATED · Ready to Pay
+                        </span>
+                      ) : (
+                        o.status
+                      )}{' '}
+                      · {o.waiter.fullName}
                     </p>
                   </div>
                   <span className="font-bold text-amber-400">

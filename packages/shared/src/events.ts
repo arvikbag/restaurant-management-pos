@@ -5,6 +5,7 @@ export const SocketEvents = {
   KOT_CREATED: 'kot.created',
   KOT_STATUS_CHANGED: 'kot.statusChanged',
   TABLE_STATUS_CHANGED: 'table.statusChanged',
+  BILL_GENERATED: 'bill.generated',
   PAYMENT_COMPLETED: 'payment.completed',
   INVENTORY_LOW_STOCK: 'inventory.lowStock',
 } as const;

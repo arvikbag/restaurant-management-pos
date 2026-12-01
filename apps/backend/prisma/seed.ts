@@ -69,12 +69,13 @@ async function main() {
     });
   }
 
-  // Staff Users
+  // Staff Users: 1 Manager/Cashier ID, 1 Kitchen ID, Multiple Waiter IDs
   const users = [
-    { username: 'manager', fullName: 'Aarav Sharma (Manager)', pass: 'admin123', pin: '1111', role: RoleCode.MANAGER },
-    { username: 'cashier', fullName: 'Priya Nair (Cashier)', pass: 'cashier123', pin: '2222', role: RoleCode.CASHIER },
-    { username: 'waiter', fullName: 'Rohan Verma (Waiter)', pass: 'waiter123', pin: '3333', role: RoleCode.WAITER },
+    { username: 'manager', fullName: 'Aarav Sharma (Manager & Cashier)', pass: 'admin123', pin: '1111', role: RoleCode.MANAGER },
     { username: 'kitchen', fullName: 'Chef Vikram (Kitchen)', pass: 'kitchen123', pin: '4444', role: RoleCode.KITCHEN },
+    { username: 'waiter1', fullName: 'Rohan Verma (Waiter 1)', pass: 'waiter123', pin: '3331', role: RoleCode.WAITER },
+    { username: 'waiter2', fullName: 'Suman Das (Waiter 2)', pass: 'waiter123', pin: '3332', role: RoleCode.WAITER },
+    { username: 'waiter3', fullName: 'Anita Roy (Waiter 3)', pass: 'waiter123', pin: '3333', role: RoleCode.WAITER },
   ];
 
   for (const u of users) {

@@ -225,23 +225,27 @@ export default function ManagerDashboardPage() {
 
   const handleCreateStaff = async (e: FormEvent) => {
     e.preventDefault();
-    await apiFetch('/staff', {
-      method: 'POST',
-      body: JSON.stringify({
-        username: newUsername,
-        email: newEmail || undefined,
-        fullName: newFullName,
-        password: 'password123',
-        pinCode: newPin || undefined,
-        roleId: newRoleId,
-      }),
-    });
-    setNewUsername('');
-    setNewEmail('');
-    setNewFullName('');
-    setNewPin('');
-    notify('Staff member added');
-    await loadAll();
+    try {
+      await apiFetch('/staff', {
+        method: 'POST',
+        body: JSON.stringify({
+          username: newUsername,
+          email: newEmail || undefined,
+          fullName: newFullName,
+          password: 'password123',
+          pinCode: newPin || undefined,
+          roleId: newRoleId,
+        }),
+      });
+      setNewUsername('');
+      setNewEmail('');
+      setNewFullName('');
+      setNewPin('');
+      notify('Staff member added');
+      await loadAll();
+    } catch (err) {
+      notify(err instanceof Error ? err.message : 'Unable to add staff member');
+    }
   };
 
   const handleAddExpense = async (e: FormEvent) => {
@@ -545,7 +549,12 @@ export default function ManagerDashboardPage() {
         {tab === 'staff' && (
           <div className="grid grid-cols-1 gap-6 lg:grid-cols-2">
             <div className="space-y-4 rounded-2xl border border-slate-800 bg-slate-900 p-5">
-              <h2 className="text-base font-semibold text-white">Staff Accounts</h2>
+              <div>
+                <h2 className="text-base font-semibold text-white">Staff Accounts</h2>
+                <p className="text-xs text-slate-400">
+                  Add multiple Waiter IDs · Manager &amp; Cashier share 1 ID · Kitchen uses 1 ID
+                </p>
+              </div>
               <form onSubmit={handleCreateStaff} className="grid grid-cols-2 gap-2">
                 <input
                   value={newUsername}

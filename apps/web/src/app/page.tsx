@@ -25,27 +25,27 @@ const SECTIONS: Array<{
 }> = [
   {
     key: 'manager',
-    title: 'Manager',
-    subtitle: 'Sales, Menu, Inventory, Staff & Cashier POS',
+    title: 'Manager & Cashier',
+    subtitle: 'Single ID for Sales, Inventory, Staff & Billing POS',
     icon: UserCog,
     accent: 'border-amber-500/40 bg-amber-500/10 text-amber-400 hover:border-amber-400',
-    hint: 'manager / admin123  (or cashier / cashier123)',
+    hint: 'manager / admin123  (1 shared ID for Manager & Cashier)',
   },
   {
     key: 'waiter',
     title: 'Waiter',
-    subtitle: 'Tables, Browse Menu, Take Orders & Status',
+    subtitle: 'Multiple Waiter IDs · Tables, Menu, Orders & Delivery',
     icon: ClipboardList,
     accent: 'border-emerald-500/40 bg-emerald-500/10 text-emerald-400 hover:border-emerald-400',
-    hint: 'waiter / waiter123',
+    hint: 'waiter1 / waiter123  (or waiter2, waiter3)',
   },
   {
     key: 'kitchen',
     title: 'Kitchen',
-    subtitle: 'Live KOT Queue, Accept, Prepare & Mark Ready',
+    subtitle: 'Single Kitchen ID · Live KOT Queue & Preparation',
     icon: ChefHat,
     accent: 'border-orange-500/40 bg-orange-500/10 text-orange-400 hover:border-orange-400',
-    hint: 'kitchen / kitchen123',
+    hint: 'kitchen / kitchen123  (1 shared Kitchen ID)',
   },
 ];
 
