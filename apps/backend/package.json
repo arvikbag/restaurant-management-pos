@@ -3,7 +3,7 @@
   "version": "1.0.0",
   "private": true,
   "scripts": {
-    "build": "nest build",
+    "build": "tsc -p ../../packages/shared/tsconfig.json && nest build",
     "dev": "nest start --watch",
     "start": "node --env-file-if-exists=../../.env dist/main.js",
     "prisma:generate": "prisma generate",
