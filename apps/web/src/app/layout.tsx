@@ -28,8 +28,7 @@ export default function RootLayout({
       <body className="min-h-screen bg-slate-950 text-slate-100 antialiased">
         {hasValidClerkKey ? (
           <ClerkProvider publishableKey={clerkKey}>
-            <ClerkTokenBridge />
-            {children}
+            <ClerkTokenBridge>{children}</ClerkTokenBridge>
           </ClerkProvider>
         ) : (
           children
