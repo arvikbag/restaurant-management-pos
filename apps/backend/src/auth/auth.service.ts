@@ -3,6 +3,7 @@ import {
   BadRequestException,
   ForbiddenException,
   Injectable,
+  Logger,
   UnauthorizedException,
 } from '@nestjs/common';
 import { JwtService } from '@nestjs/jwt';
@@ -12,6 +13,8 @@ import { PrismaService } from '../prisma/prisma.service';
 
 @Injectable()
 export class AuthService {
+  private readonly logger = new Logger(AuthService.name);
+
   constructor(
     private readonly prisma: PrismaService,
     private readonly jwtService: JwtService,
@@ -62,7 +65,10 @@ export class AuthService {
     const clerkSecret = process.env.CLERK_SECRET_KEY;
     if (clerkSecret && clerkSecret.startsWith('sk_')) {
       try {
-        const verified = await verifyToken(token, { secretKey: clerkSecret });
+        const verified = await verifyToken(token, {
+          secretKey: clerkSecret,
+          clockSkewInMs: 60_000,
+        });
         const clerkUserId = verified.sub;
         const resolved = await this.findOrLinkClerkUser(clerkUserId, clerkSecret);
         if (resolved) return resolved;
@@ -91,7 +97,9 @@ export class AuthService {
         throw new ForbiddenException('Account onboarding required');
       } catch (err) {
         if (err instanceof ForbiddenException) throw err;
-        // Fallback to local JWT verification only if Clerk token check failed and local secret is valid
+        const reason = err instanceof Error ? err.message : String(err);
+        this.logger.warn(`Clerk verifyToken failed: ${reason}`);
+        throw new UnauthorizedException(`Clerk session rejected: ${reason}`);
       }
     }
 
