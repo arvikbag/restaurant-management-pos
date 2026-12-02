@@ -10,7 +10,7 @@ export type SectionKey = 'manager' | 'waiter' | 'kitchen';
 
 export function ClerkSectionAuth({ section }: { section: SectionKey }) {
   const router = useRouter();
-  const { isLoaded, isSignedIn, signOut } = useAuth();
+  const { isLoaded, isSignedIn, getToken, signOut } = useAuth();
   const { user: clerkUser } = useUser();
   const [error, setError] = useState('');
   const [resolving, setResolving] = useState(false);
@@ -23,8 +23,11 @@ export function ClerkSectionAuth({ section }: { section: SectionKey }) {
 
     (async () => {
       try {
+        const token = await getToken();
+        const authHeaders = token ? { Authorization: `Bearer ${token}` } : undefined;
         const me = await apiFetch<{ needsOnboarding: boolean; user: AuthUser }>(
           '/auth/me',
+          { headers: authHeaders },
         );
 
         let resolvedUser = me.user;
@@ -38,6 +41,7 @@ export function ClerkSectionAuth({ section }: { section: SectionKey }) {
 
           resolvedUser = await apiFetch<AuthUser>('/auth/onboarding', {
             method: 'POST',
+            headers: authHeaders,
             body: JSON.stringify({ role: desiredRole }),
           });
         }
@@ -78,7 +82,7 @@ export function ClerkSectionAuth({ section }: { section: SectionKey }) {
     return () => {
       active = false;
     };
-  }, [isLoaded, isSignedIn, section, router]);
+  }, [isLoaded, isSignedIn, getToken, section, router]);
 
   if (!isLoaded || resolving) {
     return (
