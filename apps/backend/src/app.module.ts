@@ -16,7 +16,14 @@ import { TablesModule } from './tables/tables.module';
 class HealthController {
   @Get()
   check() {
-    return { status: 'ok', service: 'restaurant-pos-backend', timestamp: new Date().toISOString() };
+    const raw = (process.env.CLERK_SECRET_KEY || '').trim().replace(/^["']|["']$/g, '');
+    return {
+      status: 'ok',
+      service: 'restaurant-pos-backend',
+      clerkConfigured: raw.startsWith('sk_'),
+      clerkMode: raw.startsWith('sk_live_') ? 'live' : raw.startsWith('sk_test_') ? 'test' : 'none',
+      timestamp: new Date().toISOString(),
+    };
   }
 }
 

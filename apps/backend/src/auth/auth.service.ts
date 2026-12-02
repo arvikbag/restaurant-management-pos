@@ -62,7 +62,8 @@ export class AuthService {
    * or a local fallback JWT, and resolves the restaurant staff record from Supabase.
    */
   async verifyAndResolveUser(token: string, requestPath = ''): Promise<AuthUser> {
-    const clerkSecret = process.env.CLERK_SECRET_KEY;
+    const rawSecret = process.env.CLERK_SECRET_KEY || '';
+    const clerkSecret = rawSecret.trim().replace(/^["']|["']$/g, '');
     if (clerkSecret && clerkSecret.startsWith('sk_')) {
       try {
         const verified = await verifyToken(token, {
@@ -115,7 +116,12 @@ export class AuthService {
         permissions: payload.permissions,
       };
     } catch {
-      throw new UnauthorizedException('Invalid or expired session token');
+      const hasClerk = Boolean(clerkSecret && clerkSecret.startsWith('sk_'));
+      throw new UnauthorizedException(
+        hasClerk
+          ? 'Invalid or expired session token'
+          : 'Backend CLERK_SECRET_KEY is missing or invalid on Render',
+      );
     }
   }
 
